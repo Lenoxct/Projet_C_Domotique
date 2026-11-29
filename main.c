@@ -14,9 +14,23 @@
 #endif
 #include <limits.h>
 
+typedef enum {
+  ROLE_UNAUTHENTICATED = 0,
+  ROLE_ADMIN,
+  ROLE_USER,
+  ROLE_RESTRICTED_USER,
+  ROLE_SURVEILLANCE
+} user_role_t;
+
+typedef enum {
+  PERMISSION_SERVER,
+  PERMISSION_DEVICES
+} permission_t;
+
 typedef struct {
   webview_t window;
   database_t *database;
+  user_role_t role;
   int server_connected;
   char server_host[16];
   int server_port;
@@ -74,6 +88,108 @@ static const char *skip_json_whitespace(const char *text) {
     text++;
   }
   return text;
+}
+
+static int parse_json_string(const char **text, char *value,
+                             size_t value_size) {
+  size_t length = 0;
+
+  *text = skip_json_whitespace(*text);
+  if (*(*text)++ != '"') {
+    return 0;
+  }
+  while (**text != '"' && **text != '\0') {
+    unsigned char c = (unsigned char)*(*text)++;
+    if (c < 0x20 || c == '\\' || length + 1 >= value_size) {
+      return 0;
+    }
+    value[length++] = (char)c;
+  }
+  if (*(*text)++ != '"') {
+    return 0;
+  }
+  value[length] = '\0';
+  return 1;
+}
+
+static int parse_credentials(const char *request, char *login,
+                             size_t login_size, char *password,
+                             size_t password_size) {
+  const char *text = skip_json_whitespace(request);
+
+  if (*text++ != '[' || !parse_json_string(&text, login, login_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  if (*text++ != ',' || !parse_json_string(&text, password, password_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  return *text++ == ']' && *skip_json_whitespace(text) == '\0';
+}
+
+static int role_has_permission(user_role_t role, permission_t permission) {
+  if (role == ROLE_ADMIN) {
+    return 1;
+  }
+  if (permission == PERMISSION_SERVER) {
+    return role == ROLE_USER || role == ROLE_RESTRICTED_USER ||
+           role == ROLE_SURVEILLANCE;
+  }
+  return permission == PERMISSION_DEVICES &&
+         (role == ROLE_USER || role == ROLE_RESTRICTED_USER);
+}
+
+static int require_permission(app_state_t *state, const char *id,
+                              permission_t permission) {
+  if (state->role == ROLE_UNAUTHENTICATED) {
+    report_binding_error(state->window, id,
+                         "Connecte-toi avant d'utiliser l'application.");
+    return 0;
+  }
+  if (!role_has_permission(state->role, permission)) {
+    report_binding_error(state->window, id,
+                         "Ton compte n'est pas autorisé à accéder à cette fonction.");
+    return 0;
+  }
+  return 1;
+}
+
+static void authenticate(const char *id, const char *request,
+                         void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char login[32];
+  char password[32];
+  const char *role_json = NULL;
+
+  state->role = ROLE_UNAUTHENTICATED;
+  if (!parse_credentials(request, login, sizeof(login), password,
+                         sizeof(password))) {
+    report_binding_error(state->window, id, "Identifiants incorrects.");
+    return;
+  }
+  if (strcmp(login, "admin") == 0 && strcmp(password, "admin") == 0) {
+    state->role = ROLE_ADMIN;
+    role_json = "\"admin\"";
+  } else if (strcmp(login, "utilisateur") == 0 &&
+             strcmp(password, "user") == 0) {
+    state->role = ROLE_USER;
+    role_json = "\"utilisateur\"";
+  } else if (strcmp(login, "user_restreint") == 0 &&
+             strcmp(password, "restreint") == 0) {
+    state->role = ROLE_RESTRICTED_USER;
+    role_json = "\"user_restreint\"";
+  } else if (strcmp(login, "surveillance") == 0 &&
+             strcmp(password, "surveillance") == 0) {
+    state->role = ROLE_SURVEILLANCE;
+    role_json = "\"surveillance\"";
+  } else {
+    report_binding_error(state->window, id, "Identifiants incorrects.");
+    return;
+  }
+  if (webview_return(state->window, id, 0, role_json) != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer l'authentification.\n");
+  }
 }
 
 static int parse_json_integer(const char **text, int *value) {
@@ -260,6 +376,9 @@ static void connect_server(const char *id, const char *request,
   char error[512] = {0};
   int port;
 
+  if (!require_permission(state, id, PERMISSION_SERVER)) {
+    return;
+  }
   if (!parse_server_request(request, host, sizeof(host), &port) ||
       port < 1 || port > 65535) {
     report_binding_error(state->window, id,
@@ -290,6 +409,9 @@ static void get_server_config(const char *id, const char *request,
   char *config;
   (void)request;
 
+  if (!require_permission(state, id, PERMISSION_SERVER)) {
+    return;
+  }
   config = database_get_server_config(state->database, error, sizeof(error));
   if (config == NULL) {
     report_binding_error(state->window, id, error);
@@ -306,6 +428,9 @@ static void get_server_status(const char *id, const char *request,
   app_state_t *state = (app_state_t *)argument;
   (void)request;
 
+  if (!require_permission(state, id, PERMISSION_SERVER)) {
+    return;
+  }
   if (webview_return(state->window, id, 0,
                      state->server_connected ? "true" : "false") !=
       WEBVIEW_ERROR_OK) {
@@ -319,6 +444,9 @@ static void list_devices(const char *id, const char *request, void *argument) {
   char *devices;
   (void)request;
 
+  if (!require_permission(state, id, PERMISSION_DEVICES)) {
+    return;
+  }
   devices = database_list_devices(state->database, error, sizeof(error));
   if (devices == NULL) {
     report_binding_error(state->window, id, error);
@@ -346,6 +474,9 @@ static void set_device_state(const char *id, const char *request,
   int mode;
   int sent = 0;
 
+  if (!require_permission(state, id, PERMISSION_DEVICES)) {
+    return;
+  }
   if (!parse_device_request(request, &type, &device_id, &is_on, &mode) ||
       type < 0 ||
       type >= (int)(sizeof(device_tables) / sizeof(device_tables[0])) ||
@@ -475,7 +606,9 @@ int main(void) {
   webview_set_title(w, "Logiciel domotique");
   webview_set_size(w, 1500, 650, WEBVIEW_HINT_NONE);
 
-  if (webview_bind(w, "listDevices", list_devices, &state) != WEBVIEW_ERROR_OK ||
+  if (webview_bind(w, "authenticate", authenticate, &state) !=
+          WEBVIEW_ERROR_OK ||
+      webview_bind(w, "listDevices", list_devices, &state) != WEBVIEW_ERROR_OK ||
       webview_bind(w, "setDeviceState", set_device_state, &state) !=
           WEBVIEW_ERROR_OK ||
       webview_bind(w, "connectServer", connect_server, &state) !=

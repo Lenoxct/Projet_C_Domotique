@@ -48,6 +48,69 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+[hidden] {
+    display: none !important;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+}
+
+.login-card {
+    padding: 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+}
+
+.login-eyebrow {
+    margin-bottom: 0.35rem;
+    color: var(--accent-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.login-card h1 {
+    margin-bottom: 1.5rem;
+    color: var(--text-title);
+    font-size: 1.8rem;
+}
+
+#login-form {
+    display: grid;
+    gap: 0.65rem;
+}
+
+#login-form label {
+    margin-top: 0.35rem;
+    color: var(--text-title);
+    font-weight: 600;
+}
+
+#login-form input {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border-placeholder);
+    border-radius: 0.5rem;
+    background: white;
+    color: var(--text-main);
+    font: inherit;
+}
+
+#login-form input:focus {
+    outline: 2px solid rgba(37, 99, 235, 0.25);
+    border-color: var(--accent-color);
+}
+
+#login-form button {
+    margin-top: 0.75rem;
+}
+
 /* ==========================================================================
    CONTENEUR PRINCIPAL & EN-TÊTE ÉPURÉ
    ========================================================================== */
@@ -130,6 +193,18 @@ header p {
 
 .menu-card:active {
     transform: translateY(-1px);
+}
+
+.menu-card--disabled,
+.menu-card--disabled:hover,
+.menu-card--disabled:active {
+    cursor: not-allowed;
+    filter: grayscale(1);
+    opacity: 0.48;
+    pointer-events: none;
+    transform: none;
+    box-shadow: var(--shadow-sm);
+    border-color: var(--card-border);
 }
 
 /* Indicateur visuel latéral subtil */

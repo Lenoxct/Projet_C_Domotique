@@ -8,7 +8,23 @@
 </head>
 <body>
 
-    <div class="container">
+    <main id="login-screen" class="login-container">
+        <section class="login-card">
+            <h1>Connexion</h1>
+            <form id="login-form" onsubmit="authenticateUser(event)">
+                <label for="login-name">Identifiant</label>
+                <input id="login-name" name="login" type="text"
+                       autocomplete="username" required autofocus>
+                <label for="login-password">Mot de passe</label>
+                <input id="login-password" name="password" type="password"
+                       autocomplete="current-password" required>
+                <button class="state-button" type="submit">Se connecter</button>
+            </form>
+            <p id="login-status" class="database-status" role="status"></p>
+        </section>
+    </main>
+
+    <div id="app-screen" class="container" hidden>
         <!-- En-tête de l'application -->
         <header>
             <h1>Logiciel Domotique</h1>
@@ -17,7 +33,7 @@
         <div class="menu-grid">
 
             <!-- 1. Connexion au serveur -->
-            <a href="#" class="menu-card" onclick="showConnection(event)">
+            <a href="#" class="menu-card" data-permission="server" onclick="showConnection(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -27,7 +43,7 @@
             </a>
 
             <!-- 2. Pilotage du bâtiment -->
-            <a href="#" class="menu-card" onclick="showDevices(event)">
+            <a href="#" class="menu-card" data-permission="devices" onclick="showDevices(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -37,7 +53,7 @@
             </a>
 
             <!-- 3. Gestion des scénarios -->
-            <a href="#" class="menu-card" onclick="showScenarios(event)">
+            <a href="#" class="menu-card" data-permission="scenarios" onclick="showScenarios(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -47,7 +63,8 @@
             </a>
 
             <!-- 4. Pilotage des caméras -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'Pilotage des caméras')">
+            <a href="#" class="menu-card" data-permission="cameras"
+               onclick="handleClick(event, 'Pilotage des caméras', 'cameras')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -57,7 +74,8 @@
             </a>
 
             <!-- 5. Mosaïque de caméras -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'Mosaïque de caméras')">
+            <a href="#" class="menu-card" data-permission="mosaic"
+               onclick="handleClick(event, 'Mosaïque de caméras', 'mosaic')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -67,7 +85,8 @@
             </a>
 
             <!-- 6. Statistiques -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'Statistiques')">
+            <a href="#" class="menu-card" data-permission="statistics"
+               onclick="handleClick(event, 'Statistiques', 'statistics')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -77,7 +96,8 @@
             </a>
 
             <!-- 7. Configuration de l'application -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'Configuration de l\'application')">
+            <a href="#" class="menu-card" data-permission="configuration"
+               onclick="handleClick(event, 'Configuration de l\'application', 'configuration')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -87,7 +107,8 @@
             </a>
 
             <!-- 8. Manuel utilisateur -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'Manuel utilisateur')">
+            <a href="#" class="menu-card" data-permission="manual"
+               onclick="handleClick(event, 'Manuel utilisateur', 'manual')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -97,7 +118,8 @@
             </a>
 
             <!-- 9. À propos -->
-            <a href="#" class="menu-card" onclick="handleClick(event, 'À propos')">
+            <a href="#" class="menu-card" data-permission="about"
+               onclick="handleClick(event, 'À propos', 'about')">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <span class="placeholder-text">Photo</span>
                 </div>
@@ -203,6 +225,15 @@
         let devices = [];
         let serverConnected = false;
         let activeScenario = null;
+        let currentRole = null;
+        const rolePermissions = {
+            admin: ["server", "devices", "scenarios", "cameras", "mosaic",
+                "statistics", "configuration", "manual", "about"],
+            utilisateur: ["server", "devices", "cameras", "mosaic",
+                "statistics", "manual", "about"],
+            user_restreint: ["server", "devices", "mosaic", "manual", "about"],
+            surveillance: ["server", "mosaic", "manual", "about"]
+        };
         const deviceTypes = ["Climatisation", "Luminaire", "Prise", "Volet"];
         const scenarios = {
             one: {
@@ -252,13 +283,57 @@
             }
         };
 
-        function handleClick(event, sectionTitle) {
+        function canAccess(permission) {
+            return currentRole !== null &&
+                rolePermissions[currentRole].includes(permission);
+        }
+
+        async function authenticateUser(event) {
             event.preventDefault();
+            const status = document.getElementById("login-status");
+            if (typeof window.authenticate !== "function") {
+                status.textContent =
+                    "La connexion est disponible uniquement depuis l'application compilée (domotique.exe).";
+                return;
+            }
+            const login = document.getElementById("login-name").value.trim();
+            const password = document.getElementById("login-password").value;
+            status.textContent = "Vérification des identifiants…";
+            try {
+                const role = await authenticate(login, password);
+                if (!Object.prototype.hasOwnProperty.call(rolePermissions, role)) {
+                    throw new Error("Rôle utilisateur inconnu.");
+                }
+                currentRole = role;
+                document.getElementById("login-screen").hidden = true;
+                document.getElementById("app-screen").hidden = false;
+                document.getElementById("login-password").value = "";
+                applyPermissions();
+            } catch (error) {
+                status.textContent = error.message === "Rôle utilisateur inconnu."
+                    ? error.message
+                    : "Identifiant ou mot de passe incorrect.";
+            }
+        }
+
+        function applyPermissions() {
+            document.querySelectorAll(".menu-card[data-permission]").forEach(card => {
+                const allowed = canAccess(card.dataset.permission);
+                card.classList.toggle("menu-card--disabled", !allowed);
+                card.setAttribute("aria-disabled", String(!allowed));
+                card.tabIndex = allowed ? 0 : -1;
+            });
+        }
+
+        function handleClick(event, sectionTitle, permission) {
+            event.preventDefault();
+            if (!canAccess(permission)) return;
             console.log("Navigation vers : " + sectionTitle);
         }
 
         async function showConnection(event) {
             event.preventDefault();
+            if (!canAccess("server")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
@@ -308,6 +383,7 @@
 
         async function showDevices(event) {
             event.preventDefault();
+            if (!canAccess("devices")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
@@ -322,6 +398,7 @@
 
         async function showScenarios(event) {
             event.preventDefault();
+            if (!canAccess("scenarios")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
@@ -397,6 +474,7 @@
         }
 
         async function startScenario(scenarioId) {
+            if (!canAccess("scenarios")) return;
             if (activeScenario !== null) return;
             const scenario = scenarios[scenarioId];
             if (!scenario) {
