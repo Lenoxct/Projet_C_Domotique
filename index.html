@@ -26,8 +26,11 @@
 
     <div id="app-screen" class="container" hidden>
         <!-- En-tête de l'application -->
-        <header>
+        <header class="app-header">
             <h1>Logiciel Domotique</h1>
+            <button class="logout-button" type="button" onclick="logoutUser()">
+                Se déconnecter
+            </button>
         </header>
 
         <div class="menu-grid">
@@ -314,6 +317,16 @@
                     ? error.message
                     : "Identifiant ou mot de passe incorrect.";
             }
+        }
+
+        function logoutUser() {
+            hidePanels();
+            currentRole = null;
+            document.getElementById("app-screen").hidden = true;
+            document.getElementById("login-screen").hidden = false;
+            document.getElementById("login-password").value = "";
+            document.getElementById("login-status").textContent = "";
+            document.getElementById("login-name").focus();
         }
 
         function applyPermissions() {
