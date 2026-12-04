@@ -2,21 +2,40 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build WebView",
+            "label": "CMake: configure workspace",
             "type": "shell",
-            "command": "g++",
+            "command": "cmake",
             "args": [
-                "-Igit_webview/webview/core/include/webview",
-                "main.c",
-                "-o",
-                "app.exe",
-                "-lole32",
-                "-loleaut32",
-                "-luuid"
+                "-S",
+                "${workspaceFolder}",
+                "-B",
+                "${workspaceFolder}\\build\\current"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "group": {
                 "kind": "build",
                 "isDefault": false
+            }
+        },
+        {
+            "label": "CMake: build workspace",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}\\build\\current",
+                "--config",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: configure workspace",
+            "group": {
+                "kind": "build",
+                "isDefault": true
             }
         },
         {
@@ -31,14 +50,14 @@
                 "${fileDirname}\\${fileBasenameNoExtension}.exe"
             ],
             "options": {
-                "cwd": "C:\\msys64\\ucrt64\\bin"
+                "cwd": "${workspaceFolder}"
             },
             "problemMatcher": [
                 "$gcc"
             ],
             "group": {
                 "kind": "build",
-                "isDefault": true
+                "isDefault": false
             },
             "detail": "Tâche générée par le débogueur."
         }
