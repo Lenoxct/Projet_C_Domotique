@@ -1,6 +1,3 @@
-/* ==========================================================================
-RESET ET VARIABLES GLOBALES
-========================================================================== */
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
@@ -8,7 +5,6 @@ RESET ET VARIABLES GLOBALES
 }
 
 :root {
-    /* Palette de couleurs */
     --bg-body: #eef2f6;
     --bg-card: #ffffff;
     --bg-image-placeholder: #f1f5f9;
@@ -111,9 +107,6 @@ body {
     margin-top: 0.75rem;
 }
 
-/* ==========================================================================
-   CONTENEUR PRINCIPAL & EN-TÊTE ÉPURÉ
-   ========================================================================== */
 .container {
     width: 100%;
     max-width: 1280px;
@@ -162,16 +155,12 @@ header p {
     font-weight: 400;
     }
 
-/* ==========================================================================
-    GRILLE DE BOUTONS (CÔTE À CÔTE RESPONSIVE)
-    ========================================================================== */
 .menu-grid {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.25rem;
 }
 
-/* Responsive Breakpoints : 2 colonnes sur tablette, 3 colonnes sur desktop */
 @media (min-width: 640px) {
     .menu-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -187,9 +176,6 @@ header p {
     }
 }
 
-/* ==========================================================================
-    STRUCTURE D'UNE CARTE / BOUTON
-    ========================================================================== */
 .menu-card {
     background-color: var(--bg-card);
     border-radius: var(--radius-card);
@@ -207,7 +193,6 @@ header p {
     overflow: hidden;
 }
 
-/* Effets interactifs au survol */
 .menu-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-hover);
@@ -230,7 +215,6 @@ header p {
     border-color: var(--card-border);
 }
 
-/* Indicateur visuel latéral subtil */
 .menu-card::before {
     content: '';
     position: absolute;
@@ -247,9 +231,6 @@ header p {
     opacity: 1;
 }
 
-/* ==========================================================================
-    CARRÉ RÉSERVÉ À GAUCHE (PLACEHOLDER IMAGE)
-    ========================================================================== */
 .image-placeholder {
     width: 72px;
     height: 72px;
@@ -290,21 +271,17 @@ header p {
     color: var(--accent-color);
 }
 
-/* Si vous insérez une vraie balise <img> dans le futur : */
 .image-placeholder img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-/* ==========================================================================
-    CONTENU À DROITE (TITRE + TEXTE DESCRIPTIF)
-    ========================================================================== */
 .card-content {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-width: 0; /* Permet la gestion de l'ellipse de texte si besoin */
+    min-width: 0; /*Permet la gestion de l'ellipse de texte si besoin */
     flex: 1;
 }
 
