@@ -14,19 +14,27 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(webview)
 
 add_executable(domotique WIN32)
-target_sources(domotique PRIVATE main.c database.c simdom_protocol.c sqlite3.c)
-target_include_directories(domotique PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_sources(domotique PRIVATE
+    Fichiers_C/main.c
+    Fichiers_C/database.c
+    Fichiers_C/simdom_protocol.c
+    Fichiers_C/sqlite3.c
+)
+target_include_directories(domotique PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/BDD"
+)
 target_compile_definitions(domotique PRIVATE SQLITE_THREADSAFE=1)
 target_link_libraries(domotique PRIVATE webview::core_static ws2_32)
 
 add_custom_command(TARGET domotique POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/index.html"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Fichiers_Web/index.html"
         "$<TARGET_FILE_DIR:domotique>/index.html"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/style.css"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Fichiers_Web/style.css"
         "$<TARGET_FILE_DIR:domotique>/style.css"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/Database.sql"
+        "${CMAKE_CURRENT_SOURCE_DIR}/BDD/Database.sql"
         "$<TARGET_FILE_DIR:domotique>/Database.sql"
 )
