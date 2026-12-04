@@ -13,7 +13,7 @@
     --text-main: #0f172a;
     --text-title: #1e293b;
     --text-muted: #64748b;
-    --text-placeholder: #94a3b8;
+    --text-placeholder: #026cff;
     
     --accent-color: #2563eb;
     --accent-hover: #1d4ed8;
@@ -237,7 +237,6 @@ header p {
     min-width: 72px;
     min-height: 72px;
     background-color: var(--bg-image-placeholder);
-    border: 2px dashed var(--border-placeholder);
     border-radius: var(--radius-img);
     display: flex;
     flex-direction: column;
@@ -456,7 +455,7 @@ header p {
     }
 
     .connection-panel form label,
-    .connection-panel form label:first-of-type,
+    .connection-panel form label:first-of-type,uatio
     .connection-panel form label:nth-of-type(2),
     .connection-panel form input:first-of-type,
     .connection-panel form input:nth-of-type(2),
