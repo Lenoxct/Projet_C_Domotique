@@ -8,9 +8,9 @@ Bonjour, voici notre projet d'application Domotique, réalisé par :
 
 ## Lancer l'application
 
-Pour pouvoir lancer notre application pour gérer la domotique d'une maison, il faut d'abord lancer le simulateur SimDom, puis **lancer le serveur du simulateur**.
+Pour lancer notre application afin de gérer la domotique d'une maison, il faut d'abord lancer le simulateur SimDom, puis **lancer le serveur du simulateur**.
 
-Ensuite vous pouvez lancer notre application en vous mettant dans le dossier contenant tout notre projet, puis tapez dans le terminal les commande suivantes :
+Ensuite pour lancer notre application, placez-vous dans le dossier contenant tout notre projet, puis tapez dans le terminal les commandes suivantes :
 
 * `cmake --build build --target domotique` , pour **compiler** le programme, et générer un exécutable.
 * `.\build\bin\domotique.exe` , pour **lancer** l'exécutable généré par CMake.
@@ -26,3 +26,25 @@ Lorsque vous êtes connecté, vous pouvez maintenant vous connecter au serveur p
 En cliquant sur : **`Connexion au serveur`**, vous devez rentrer l'**IP** et le **port** du serveur.
 
 > Vous pouvez retrouver ces informations sur le simulateur SimDom, une fois le serveur lancé, dans le **ruban du bas**.
+
+---
+
+### Pilotage du bâtiment
+
+En vous rendant dans la page de pilotage du bâtiment, dans le menu déroulant vous trouverez les pièces de la maison suivantes :
+* **Extérieur**
+* **Premier étage**
+* **Rez-de-chaussée**
+
+Vous pouvez donc choisir les options suivantes selon les équipements :
+* Eteindre / Allumer pour les **luminaires**.
+* Ouvrir / Fermer les **volets**.
+* Climatisation / Chauffage / Eteindre pour la climatisation
+
+Avec ces options, vous serez capables de modifier comme vous souhaitez chaque équipement de la maison.
+
+---
+
+### Gestion des scénarios
+
+Dans cette page vous pouvez retrouver les scénarios qui sont déjà crée. Un scénario est tout simplement un programme que vous lancez, qui va simuler la présence humaine dans la maison.
