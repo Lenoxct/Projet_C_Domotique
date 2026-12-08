@@ -27,6 +27,7 @@ En cliquant sur : **`Connexion au serveur`**, vous devez rentrer l'**IP** et le 
 
 > Vous pouvez retrouver ces informations sur le simulateur SimDom, une fois le serveur lancé, dans le **ruban du bas**.
 
+
 ---
 
 ### Pilotage du bâtiment
