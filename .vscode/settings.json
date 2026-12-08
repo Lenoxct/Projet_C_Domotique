@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Ecole/ESGI/deuxieme_annee/Programmation/C/Projet_C_Domotique"
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "cmake.buildDirectory": "${workspaceFolder}\\build\\current"
 }
