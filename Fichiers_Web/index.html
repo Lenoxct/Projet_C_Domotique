@@ -122,7 +122,7 @@
 
             <!-- À propos -->
             <a href="#" class="menu-card" data-permission="about"
-               onclick="handleClick(event, 'À propos', 'about')">
+               onclick="showAbout(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <img src="./icone/question.png" title="aide">
                 </div>
@@ -221,6 +221,17 @@
             </div>
             <button id="stop-scenario-button" class="secondary-button" type="button"
                     onclick="cancelScenario()" hidden>Arrêter le scénario</button>
+        </section>
+
+        <section id="about-panel" class="device-panel" hidden>
+            <div class="panel-heading">
+                <div>
+                    <h2>À propos</h2>
+                    <p>Version de l'application : 1.0</p>
+                    <p>Application réalisée par : GARNAUD Ewan et CASTEL--GICQUEL Lenny</p>
+                </div>
+                <button class="secondary-button" type="button" onclick="hidePanels()">Retour au menu</button>
+            </div>
         </section>
     </div>
 
@@ -352,12 +363,23 @@
             console.log("Navigation vers : " + sectionTitle);
         }
 
+        function showAbout(event) {
+            event.preventDefault();
+            if (!canAccess("about")) return;
+            document.querySelector(".menu-grid").hidden = true;
+            document.getElementById("server-panel").hidden = true;
+            document.getElementById("device-panel").hidden = true;
+            document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = false;
+        }
+
         async function showConnection(event) {
             event.preventDefault();
             if (!canAccess("server")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("server-panel").hidden = false;
             const status = document.getElementById("connection-status");
             if (typeof window.getServerConfig !== "function") {
@@ -383,6 +405,7 @@
             document.getElementById("device-panel").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.querySelector(".menu-grid").hidden = false;
         }
 
@@ -408,6 +431,7 @@
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("device-panel").hidden = false;
             if (typeof window.listDevices !== "function") {
                 document.getElementById("database-status").textContent =
@@ -423,6 +447,7 @@
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = false;
 
             const status = document.getElementById("scenario-status");
