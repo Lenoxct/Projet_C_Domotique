@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <main id="login-screen" class="login-container">
+    <main id="ecran_connexion" class="login-container">
         <section class="login-card">
             <h1>Connexion</h1>
             <form id="login-form" onsubmit="authenticateUser(event)">
@@ -72,7 +72,7 @@
                     <img src="./icone/security-camera.png" title="Espace pour piloter les cameras">
                 </div>
                 <div class="card-content">
-                    <h2 class="card-title">Pilotage des caméras</h2>
+                    <h2 class="card-title">Pilotage des caméras (aucune caméra détectée)</h2>
                 </div>
             </a>
 
@@ -83,7 +83,7 @@
                     <img src="./icone/security.png" title="Mosaïque des cameras">
                 </div>
                 <div class="card-content">
-                    <h2 class="card-title">Mosaïque de caméras</h2>
+                    <h2 class="card-title">Mosaïque de caméras (aucune caméra détectée)</h2>
                 </div>
             </a>
 
@@ -122,7 +122,7 @@
 
             <!-- À propos -->
             <a href="#" class="menu-card" data-permission="about"
-               onclick="handleClick(event, 'À propos', 'about')">
+               onclick="showAbout(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <img src="./icone/question.png" title="aide">
                 </div>
@@ -222,6 +222,17 @@
             <button id="stop-scenario-button" class="secondary-button" type="button"
                     onclick="cancelScenario()" hidden>Arrêter le scénario</button>
         </section>
+
+        <section id="about-panel" class="device-panel" hidden>
+            <div class="panel-heading">
+                <div>
+                    <h2>À propos</h2>
+                    <p>Version de l'application : 1.0</p>
+                    <p>Application réalisée par : GARNAUD Ewan et CASTEL--GICQUEL Lenny</p>
+                </div>
+                <button class="secondary-button" type="button" onclick="hidePanels()">Retour au menu</button>
+            </div>
+        </section>
     </div>
 
     <script>
@@ -308,7 +319,7 @@
                     throw new Error("Rôle utilisateur inconnu.");
                 }
                 currentRole = role;
-                document.getElementById("login-screen").hidden = true;
+                document.getElementById("ecran_connexion").hidden = true;
                 document.getElementById("app-screen").hidden = false;
                 document.getElementById("login-password").value = "";
                 applyPermissions();
@@ -323,7 +334,7 @@
             hidePanels();
             currentRole = null;
             document.getElementById("app-screen").hidden = true;
-            document.getElementById("login-screen").hidden = false;
+            document.getElementById("ecran_connexion").hidden = false;
             document.getElementById("login-password").value = "";
             document.getElementById("login-status").textContent = "";
             document.getElementById("login-name").focus();
@@ -341,7 +352,25 @@
         function handleClick(event, sectionTitle, permission) {
             event.preventDefault();
             if (!canAccess(permission)) return;
+            if (permission === "manual") {
+                if (typeof window.openUserManual !== "function") {
+                    alert("Le manuel utilisateur est accessible uniquement depuis l'application compilée.");
+                    return;
+                }
+                window.openUserManual().catch(error => alert(error.message));
+                return;
+            }
             console.log("Navigation vers : " + sectionTitle);
+        }
+
+        function showAbout(event) {
+            event.preventDefault();
+            if (!canAccess("about")) return;
+            document.querySelector(".menu-grid").hidden = true;
+            document.getElementById("server-panel").hidden = true;
+            document.getElementById("device-panel").hidden = true;
+            document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = false;
         }
 
         async function showConnection(event) {
@@ -350,6 +379,7 @@
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("server-panel").hidden = false;
             const status = document.getElementById("connection-status");
             if (typeof window.getServerConfig !== "function") {
@@ -375,6 +405,7 @@
             document.getElementById("device-panel").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.querySelector(".menu-grid").hidden = false;
         }
 
@@ -400,6 +431,7 @@
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("device-panel").hidden = false;
             if (typeof window.listDevices !== "function") {
                 document.getElementById("database-status").textContent =
@@ -415,6 +447,7 @@
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = false;
 
             const status = document.getElementById("scenario-status");
