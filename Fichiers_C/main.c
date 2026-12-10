@@ -11,6 +11,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <shellapi.h>
 #endif
 #include <limits.h>
 
@@ -542,6 +543,62 @@ static void set_device_state(const char *id, const char *request,
 }
 
 #ifdef _WIN32
+static void open_user_manual(const char *id, const char *request,
+                             void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char executable_path[MAX_PATH];
+  char documents_path[MAX_PATH];
+  char manual_path[MAX_PATH];
+  char *last_slash;
+  DWORD path_length;
+  INT_PTR result;
+
+  (void)request;
+  if (state->role == ROLE_UNAUTHENTICATED) {
+    report_binding_error(state->window, id,
+                         "Connecte-toi avant d'utiliser l'application.");
+    return;
+  }
+
+  path_length =
+      GetModuleFileNameA(NULL, executable_path, (DWORD)sizeof(executable_path));
+  if (path_length == 0 || path_length >= sizeof(executable_path)) {
+    report_binding_error(state->window, id,
+                         "Impossible de déterminer le dossier de l'application.");
+    return;
+  }
+  last_slash = strrchr(executable_path, '\\');
+  if (last_slash == NULL) {
+    report_binding_error(state->window, id, "Chemin de l'application invalide.");
+    return;
+  }
+  *last_slash = '\0';
+  if (!make_path(documents_path, sizeof(documents_path), executable_path,
+                 "Documents") ||
+      !make_path(manual_path, sizeof(manual_path), documents_path,
+                 "Manuel_utilisateur.pdf")) {
+    report_binding_error(state->window, id,
+                         "Le chemin du manuel utilisateur est trop long.");
+    return;
+  }
+  if (GetFileAttributesA(manual_path) == INVALID_FILE_ATTRIBUTES) {
+    report_binding_error(state->window, id,
+                         "Le fichier Documents\\Manuel_utilisateur.pdf est introuvable.");
+    return;
+  }
+
+  result = (INT_PTR)ShellExecuteA(NULL, "open", manual_path, NULL, NULL,
+                                  SW_SHOWNORMAL);
+  if (result <= 32) {
+    report_binding_error(state->window, id,
+                         "Impossible d'ouvrir le manuel utilisateur avec l'application PDF par défaut.");
+    return;
+  }
+  if (webview_return(state->window, id, 0, "true") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Le manuel est ouvert, mais impossible de confirmer l'opération.\n");
+  }
+}
+
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrevInst, LPSTR lpCmdLine,
                    int nCmdShow) {
   (void)hInst;
@@ -616,6 +673,8 @@ int main(void) {
       webview_bind(w, "getServerConfig", get_server_config, &state) !=
           WEBVIEW_ERROR_OK ||
       webview_bind(w, "getServerStatus", get_server_status, &state) !=
+          WEBVIEW_ERROR_OK ||
+      webview_bind(w, "openUserManual", open_user_manual, &state) !=
           WEBVIEW_ERROR_OK) {
     database_close(state.database);
     webview_destroy(w);

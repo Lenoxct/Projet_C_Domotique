@@ -72,7 +72,7 @@
                     <img src="./icone/security-camera.png" title="Espace pour piloter les cameras">
                 </div>
                 <div class="card-content">
-                    <h2 class="card-title">Pilotage des caméras</h2>
+                    <h2 class="card-title">Pilotage des caméras (aucune caméra détectée)</h2>
                 </div>
             </a>
 
@@ -83,7 +83,7 @@
                     <img src="./icone/security.png" title="Mosaïque des cameras">
                 </div>
                 <div class="card-content">
-                    <h2 class="card-title">Mosaïque de caméras</h2>
+                    <h2 class="card-title">Mosaïque de caméras (aucune caméra détectée)</h2>
                 </div>
             </a>
 
@@ -341,6 +341,14 @@
         function handleClick(event, sectionTitle, permission) {
             event.preventDefault();
             if (!canAccess(permission)) return;
+            if (permission === "manual") {
+                if (typeof window.openUserManual !== "function") {
+                    alert("Le manuel utilisateur est accessible uniquement depuis l'application compilée.");
+                    return;
+                }
+                window.openUserManual().catch(error => alert(error.message));
+                return;
+            }
             console.log("Navigation vers : " + sectionTitle);
         }
 
