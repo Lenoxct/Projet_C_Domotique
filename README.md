@@ -51,3 +51,12 @@ Avec ces options, vous serez capables de modifier comme vous souhaitez chaque é
 ### Gestion des scénarios
 
 Dans cette page vous pouvez retrouver les scénarios qui sont déjà crée. Un scénario est tout simplement un programme que vous lancez, qui va simuler la présence humaine dans la maison.
+
+---
+
+### Pilotage des caméras / Mosaïque de caméras
+
+Le simulateur SimDom ne possède pas de caméras, les options de pilotage des caméras et de la mosaïque des caméras sont donc indisponibles.
+
+---
+
