@@ -23,7 +23,7 @@ Une fois l'application lancée, il faudra choisir un **nom d'utilisateur** et un
 
 ## Se connecter au serveur
 
-Lorsque vous êtes connecté, vous pouvez maintenant vous connecter au serveur pour communiquer avec lui.
+Lorsque vous êtes connecté à l'application, vous pouvez maintenant vous connecter au serveur pour communiquer avec lui.
 
 En cliquant sur : **`Connexion au serveur`**, vous devez rentrer l'**IP** et le **port** du serveur.
 
