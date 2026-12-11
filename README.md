@@ -42,7 +42,7 @@ En vous rendant dans la page de pilotage du bâtiment, dans le menu déroulant v
 Vous pouvez donc choisir les options suivantes selon les équipements :
 * Eteindre / Allumer pour les **luminaires**.
 * Ouvrir / Fermer les **volets**.
-* Climatisation / Chauffage / Eteindre pour la climatisation
+* Climatisation / Chauffage / Eteindre pour la **climatisation**.
 
 Avec ces options, vous serez capables de modifier comme vous souhaitez chaque équipement de la maison.
 
