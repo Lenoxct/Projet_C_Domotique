@@ -16,6 +16,7 @@ Ensuite pour lancer notre application, placez-vous dans le dossier contenant tou
 * `.\build\bin\domotique.exe` , pour **lancer** l'exécutable généré par CMake.
 
 Une fois l'application lancée, il faudra choisir un **nom d'utilisateur** et un **mot de passe**.
+(**Veillez à avoir CMake installé sur votre poste, sinon vous ne pourrez pas exécuter la première commande**)
 
 ---
 
