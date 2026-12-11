@@ -10,15 +10,15 @@
 
     <main id="ecran_connexion" class="login-container">
         <section class="login-card">
-            <h1>Connexion</h1>
+            <h1 id="login-heading">Connexion</h1>
             <form id="login-form" onsubmit="authenticateUser(event)">
                 <label for="login-name">Identifiant</label>
                 <input id="login-name" name="login" type="text"
-                       autocomplete="username" required autofocus>
+                       autocomplete="username" maxlength="64" required autofocus>
                 <label for="login-password">Mot de passe</label>
                 <input id="login-password" name="password" type="password"
-                       autocomplete="current-password" required>
-                <button class="state-button" type="submit">Se connecter</button>
+                       autocomplete="current-password" maxlength="128" required>
+                    <button id="login-submit" class="state-button" type="submit">Se connecter</button>
             </form>
             <p id="login-status" class="database-status" role="status"></p>
         </section>
@@ -100,7 +100,7 @@
 
             <!-- Configuration de l'application -->
             <a href="#" class="menu-card" data-permission="configuration"
-               onclick="handleClick(event, 'Configuration de l\'application', 'configuration')">
+               onclick="showConfiguration(event)">
                 <div class="image-placeholder" title="Espace réservé pour image">
                     <img src="./icone/setting.png" title="paramètres">
                 </div>
@@ -152,6 +152,57 @@
                 <button class="state-button" type="submit">Se connecter</button>
             </form>
             <p id="connection-status" class="database-status" role="status">Non connecté.</p>
+        </section>
+
+        <section id="configuration-panel" class="device-panel" hidden>
+            <div class="panel-heading">
+                <div>
+                    <h2>Configuration de l'application</h2>
+                    <p>Serveur connecté et gestion des comptes utilisateur.</p>
+                </div>
+                <button class="secondary-button" type="button" onclick="hidePanels()">Fermer</button>
+            </div>
+            <section class="configuration-section" aria-labelledby="configuration-server-heading">
+                <h3 id="configuration-server-heading">Serveur</h3>
+                <dl class="server-details">
+                    <div><dt>État</dt><dd id="configuration-server-status">Chargement…</dd></div>
+                    <div><dt>Adresse IP</dt><dd id="configuration-server-host">—</dd></div>
+                    <div><dt>Port</dt><dd id="configuration-server-port">—</dd></div>
+                </dl>
+            </section>
+            <section class="configuration-section" aria-labelledby="user-management-heading">
+                <h3 id="user-management-heading">Gestion des utilisateurs</h3>
+                <p id="users-status" class="database-status" role="status">Chargement des utilisateurs…</p>
+                <div class="user-table-wrap">
+                    <table class="user-table">
+                        <thead>
+                            <tr><th>Identifiant</th><th>Rôle</th></tr>
+                        </thead>
+                        <tbody id="user-list"></tbody>
+                    </table>
+                </div>
+                <form id="user-form" class="user-form" onsubmit="addManagedUser(event)">
+                    <label for="user-username">Identifiant</label>
+                    <input id="user-username" name="username" type="text"
+                           maxlength="64" autocomplete="off" required>
+                    <label for="user-password">Mot de passe</label>
+                    <input id="user-password" name="password" type="password"
+                           maxlength="128" autocomplete="new-password"
+                           placeholder="Requis pour ajouter, vide = inchangé">
+                    <label for="user-role">Rôle</label>
+                    <select id="user-role" name="role" required>
+                        <option value="user" selected>user</option>
+                        <option value="administrator">administrator</option>
+                        <option value="restrictedUser">restrictedUser</option>
+                        <option value="surveillance">surveillance</option>
+                    </select>
+                    <div class="user-actions">
+                        <button class="state-button" type="submit">Ajouter</button>
+                        <button class="secondary-button" type="button" onclick="updateManagedUser()">Modifier</button>
+                        <button class="secondary-button" type="button" onclick="deleteManagedUser()">Supprimer</button>
+                    </div>
+                </form>
+            </section>
         </section>
 
         <section id="device-panel" class="device-panel" hidden>
@@ -240,12 +291,14 @@
         let serverConnected = false;
         let activeScenario = null;
         let currentRole = null;
+        let selectedUsername = null;
+        let initialSetup = false;
         const rolePermissions = {
-            admin: ["server", "devices", "scenarios", "cameras", "mosaic",
+            administrator: ["server", "devices", "scenarios", "cameras", "mosaic",
                 "statistics", "configuration", "manual", "about"],
-            utilisateur: ["server", "devices", "cameras", "mosaic",
+            user: ["server", "devices", "cameras", "mosaic",
                 "statistics", "manual", "about"],
-            user_restreint: ["server", "devices", "mosaic", "manual", "about"],
+            restrictedUser: ["server", "devices", "mosaic", "manual", "about"],
             surveillance: ["server", "mosaic", "manual", "about"]
         };
         const deviceTypes = ["Climatisation", "Luminaire", "Prise", "Volet"];
@@ -305,18 +358,34 @@
         async function authenticateUser(event) {
             event.preventDefault();
             const status = document.getElementById("login-status");
-            if (typeof window.authenticate !== "function") {
+            if (initialSetup && typeof window.initializeAdmin !== "function") {
+                status.textContent =
+                    "La création du compte est disponible uniquement depuis l'application compilée (domotique.exe).";
+                return;
+            }
+            if (!initialSetup && typeof window.authenticate !== "function") {
                 status.textContent =
                     "La connexion est disponible uniquement depuis l'application compilée (domotique.exe).";
                 return;
             }
             const login = document.getElementById("login-name").value.trim();
             const password = document.getElementById("login-password").value;
-            status.textContent = "Vérification des identifiants…";
+            status.textContent = initialSetup
+                ? "Création du compte administrateur…"
+                : "Vérification des identifiants…";
             try {
-                const role = await authenticate(login, password);
+                const role = initialSetup
+                    ? await window.initializeAdmin(login, password)
+                    : await window.authenticate(login, password);
                 if (!Object.prototype.hasOwnProperty.call(rolePermissions, role)) {
                     throw new Error("Rôle utilisateur inconnu.");
+                }
+                if (initialSetup) {
+                    initialSetup = false;
+                    document.getElementById("login-heading").textContent = "Connexion";
+                    document.getElementById("login-submit").textContent = "Se connecter";
+                    document.getElementById("login-password").autocomplete =
+                        "current-password";
                 }
                 currentRole = role;
                 document.getElementById("ecran_connexion").hidden = true;
@@ -324,13 +393,43 @@
                 document.getElementById("login-password").value = "";
                 applyPermissions();
             } catch (error) {
-                status.textContent = error.message === "Rôle utilisateur inconnu."
-                    ? error.message
-                    : "Identifiant ou mot de passe incorrect.";
+                status.textContent = initialSetup
+                    ? `Impossible de créer le compte : ${error.message || error}`
+                    : error.message === "Rôle utilisateur inconnu."
+                        ? error.message
+                        : "Identifiant ou mot de passe incorrect.";
             }
         }
 
-        function logoutUser() {
+        async function checkInitialSetup() {
+            if (typeof window.hasUsers !== "function") return;
+            try {
+                initialSetup = !(await window.hasUsers());
+                if (initialSetup) {
+                    document.getElementById("login-heading").textContent =
+                        "Créer le compte administrateur";
+                    document.getElementById("login-submit").textContent =
+                        "Créer le compte";
+                    document.getElementById("login-password").autocomplete = "new-password";
+                    document.getElementById("login-status").textContent =
+                        "Aucun compte n'existe. Créez le premier compte administrateur.";
+                }
+            } catch (error) {
+                document.getElementById("login-status").textContent =
+                    `Impossible de lire les utilisateurs : ${error.message || error}`;
+            }
+        }
+
+        async function logoutUser() {
+            if (typeof window.logout === "function") {
+                try {
+                    await window.logout();
+                } catch (error) {
+                    document.getElementById("login-status").textContent =
+                        `Déconnexion impossible : ${error.message || error}`;
+                    return;
+                }
+            }
             hidePanels();
             currentRole = null;
             document.getElementById("app-screen").hidden = true;
@@ -368,15 +467,47 @@
             if (!canAccess("about")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
+            document.getElementById("configuration-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
             document.getElementById("about-panel").hidden = false;
+        }
+
+        async function showConfiguration(event) {
+            event.preventDefault();
+            if (!canAccess("configuration")) return;
+            document.querySelector(".menu-grid").hidden = true;
+            document.getElementById("server-panel").hidden = true;
+            document.getElementById("configuration-panel").hidden = false;
+            document.getElementById("device-panel").hidden = true;
+            document.getElementById("scenario-panel").hidden = true;
+            document.getElementById("about-panel").hidden = true;
+
+            const serverStatus = document.getElementById("configuration-server-status");
+            serverStatus.textContent = "Chargement…";
+            document.getElementById("configuration-server-host").textContent = "—";
+            document.getElementById("configuration-server-port").textContent = "—";
+            try {
+                const config = await window.getServerConfig();
+                const connected = await window.getServerStatus();
+                serverConnected = connected;
+                document.getElementById("configuration-server-host").textContent =
+                    config.host || "—";
+                document.getElementById("configuration-server-port").textContent =
+                    config.port || "—";
+                serverStatus.textContent = connected ? "Connecté" : "Non connecté";
+            } catch (error) {
+                serverStatus.textContent =
+                    `Impossible de lire l'état du serveur : ${error.message || error}`;
+            }
+            await loadUsers();
         }
 
         async function showConnection(event) {
             event.preventDefault();
             if (!canAccess("server")) return;
             document.querySelector(".menu-grid").hidden = true;
+            document.getElementById("configuration-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
             document.getElementById("about-panel").hidden = true;
@@ -404,9 +535,122 @@
             cancelScenario();
             document.getElementById("device-panel").hidden = true;
             document.getElementById("server-panel").hidden = true;
+            document.getElementById("configuration-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
             document.getElementById("about-panel").hidden = true;
             document.querySelector(".menu-grid").hidden = false;
+        }
+
+        async function loadUsers() {
+            const status = document.getElementById("users-status");
+            if (typeof window.listUsers !== "function") {
+                status.textContent =
+                    "La gestion des utilisateurs est disponible uniquement depuis domotique.exe.";
+                return;
+            }
+            status.textContent = "Chargement des utilisateurs…";
+            try {
+                const users = await window.listUsers();
+                const list = document.getElementById("user-list");
+                list.replaceChildren();
+                users.forEach(user => {
+                    const row = document.createElement("tr");
+                    row.tabIndex = 0;
+                    row.classList.toggle("selected", user.username === selectedUsername);
+                    row.addEventListener("click", () => selectUser(user));
+                    row.addEventListener("keydown", event => {
+                        if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            selectUser(user);
+                        }
+                    });
+                    const username = document.createElement("td");
+                    username.textContent = user.username;
+                    const role = document.createElement("td");
+                    role.textContent = user.role;
+                    row.append(username, role);
+                    list.append(row);
+                });
+                status.textContent = `${users.length} utilisateur(s) enregistré(s).`;
+            } catch (error) {
+                document.getElementById("user-list").replaceChildren();
+                status.textContent =
+                    `Impossible de lire les utilisateurs : ${error.message || error}`;
+            }
+        }
+
+        function selectUser(user) {
+            selectedUsername = user.username;
+            document.getElementById("user-username").value = user.username;
+            document.getElementById("user-password").value = "";
+            document.getElementById("user-role").value = user.role;
+            document.querySelectorAll("#user-list tr").forEach(row => {
+                row.classList.toggle(
+                    "selected",
+                    row.firstElementChild.textContent === selectedUsername
+                );
+            });
+        }
+
+        function resetUserForm() {
+            selectedUsername = null;
+            document.getElementById("user-form").reset();
+            document.querySelectorAll("#user-list tr").forEach(row => {
+                row.classList.remove("selected");
+            });
+        }
+
+        async function addManagedUser(event) {
+            event.preventDefault();
+            const status = document.getElementById("users-status");
+            const username = document.getElementById("user-username").value.trim();
+            const password = document.getElementById("user-password").value;
+            const role = document.getElementById("user-role").value;
+            if (!password) {
+                status.textContent = "Saisis un mot de passe pour ajouter l'utilisateur.";
+                return;
+            }
+            try {
+                await window.addUser(username, password, role);
+                resetUserForm();
+                await loadUsers();
+            } catch (error) {
+                status.textContent = `Ajout impossible : ${error.message || error}`;
+            }
+        }
+
+        async function updateManagedUser() {
+            const status = document.getElementById("users-status");
+            if (selectedUsername === null) {
+                status.textContent = "Sélectionne un utilisateur à modifier.";
+                return;
+            }
+            const username = document.getElementById("user-username").value.trim();
+            const password = document.getElementById("user-password").value;
+            const role = document.getElementById("user-role").value;
+            try {
+                await window.updateUser(selectedUsername, username, password, role);
+                resetUserForm();
+                await loadUsers();
+            } catch (error) {
+                status.textContent = `Modification impossible : ${error.message || error}`;
+            }
+        }
+
+        async function deleteManagedUser() {
+            const status = document.getElementById("users-status");
+            if (selectedUsername === null) {
+                status.textContent = "Sélectionne un utilisateur à supprimer.";
+                return;
+            }
+            if (!confirm(`Supprimer l'utilisateur « ${selectedUsername} » ?`)) return;
+            try {
+                await window.deleteUser(selectedUsername);
+                resetUserForm();
+                await loadUsers();
+            } catch (error) {
+                status.textContent = `Suppression impossible : ${error.message || error}`;
+            }
         }
 
         async function connectToServer(event) {
@@ -430,6 +674,7 @@
             if (!canAccess("devices")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
+            document.getElementById("configuration-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = true;
             document.getElementById("about-panel").hidden = true;
             document.getElementById("device-panel").hidden = false;
@@ -446,6 +691,7 @@
             if (!canAccess("scenarios")) return;
             document.querySelector(".menu-grid").hidden = true;
             document.getElementById("server-panel").hidden = true;
+            document.getElementById("configuration-panel").hidden = true;
             document.getElementById("device-panel").hidden = true;
             document.getElementById("about-panel").hidden = true;
             document.getElementById("scenario-panel").hidden = false;
@@ -710,6 +956,8 @@
                 status.textContent = `Erreur de mise à jour : ${error.message || error}`;
             }
         }
+
+        checkInitialSetup();
     </script>
 </body>
 </html>

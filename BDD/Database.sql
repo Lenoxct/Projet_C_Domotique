@@ -349,4 +349,16 @@ INSERT INTO "volets" ("id", "ip_automate", "entree_automate", "etat", "descripti
 (53, '192.168.0.113', '00001100', 'allumé', 'Chambre NO - Volet roulant fenêtre nord', 32),
 (54, '192.168.0.113', '00001101', 'allumé', 'Hall nord - Volet roulant grande baie vitrée', 44);
 
+-- --------------------------------------------------------
+-- Table : users
+-- --------------------------------------------------------
+
+CREATE TABLE "users" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+  "username" TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  "password_salt" BLOB NOT NULL CHECK (length("password_salt") = 16),
+  "password_hash" BLOB NOT NULL CHECK (length("password_hash") = 32),
+  "role" TEXT NOT NULL CHECK ("role" IN ('administrator', 'user', 'restrictedUser', 'surveillance'))
+);
+
 COMMIT;
