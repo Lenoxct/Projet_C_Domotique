@@ -64,6 +64,8 @@ Le simulateur SimDom ne possède pas de caméras, les options de pilotage des ca
 
 Fonctionnalité à venir, vous pourrez suivre votre consommation d'électricité, les temps d'allumage des appareils, etc.
 
+---
+
 ### Configuration de l'application
 
 Sur cette page, vous pouvez retrouver les informations du serveur auquel vous êtes connecté (si vous êtes connecté),
@@ -83,6 +85,8 @@ Dans le cadre du projet, voici le mot de passe des utilisateurs déjà existants
 ### Manuel utilisateur
 
 Lorsque que vous cliquez sur cette partie de notre application, cela vous ouvrira un fichier PDF du guide d'utilisateur, pour bien prendre en main notre logiciel.
+
+---
 
 ### À propos
 
