@@ -32,6 +32,7 @@ typedef struct {
   webview_t window;
   database_t *database;
   user_role_t role;
+  char username[65];
   int server_connected;
   char server_host[16];
   int server_port;
@@ -91,6 +92,17 @@ static const char *skip_json_whitespace(const char *text) {
   return text;
 }
 
+static int same_username(const char *left, const char *right) {
+  while (*left != '\0' && *right != '\0') {
+    if (tolower((unsigned char)*left) != tolower((unsigned char)*right)) {
+      return 0;
+    }
+    left++;
+    right++;
+  }
+  return *left == '\0' && *right == '\0';
+}
+
 static int parse_json_string(const char **text, char *value,
                              size_t value_size) {
   size_t length = 0;
@@ -101,7 +113,33 @@ static int parse_json_string(const char **text, char *value,
   }
   while (**text != '"' && **text != '\0') {
     unsigned char c = (unsigned char)*(*text)++;
-    if (c < 0x20 || c == '\\' || length + 1 >= value_size) {
+    if (c == '\\') {
+      c = (unsigned char)*(*text)++;
+      switch (c) {
+      case '"':
+      case '\\':
+      case '/':
+        break;
+      case 'b':
+        c = '\b';
+        break;
+      case 'f':
+        c = '\f';
+        break;
+      case 'n':
+        c = '\n';
+        break;
+      case 'r':
+        c = '\r';
+        break;
+      case 't':
+        c = '\t';
+        break;
+      default:
+        return 0;
+      }
+    }
+    if (c < 0x20 || length + 1 >= value_size) {
       return 0;
     }
     value[length++] = (char)c;
@@ -127,6 +165,58 @@ static int parse_credentials(const char *request, char *login,
   }
   text = skip_json_whitespace(text);
   return *text++ == ']' && *skip_json_whitespace(text) == '\0';
+}
+
+static int parse_user_fields(const char *request, char *username,
+                             size_t username_size, char *password,
+                             size_t password_size, char *role,
+                             size_t role_size, char *current_username,
+                             size_t current_username_size) {
+  const char *text = skip_json_whitespace(request);
+
+  if (*text++ != '[') {
+    return 0;
+  }
+  if (current_username != NULL) {
+    if (!parse_json_string(&text, current_username, current_username_size)) {
+      return 0;
+    }
+    text = skip_json_whitespace(text);
+    if (*text++ != ',') {
+      return 0;
+    }
+  }
+  if (!parse_json_string(&text, username, username_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  if (*text++ != ',' || !parse_json_string(&text, password, password_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  if (*text++ != ',' || !parse_json_string(&text, role, role_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  return *text++ == ']' && *skip_json_whitespace(text) == '\0';
+}
+
+static int parse_username_request(const char *request, char *username,
+                                 size_t username_size) {
+  const char *text = skip_json_whitespace(request);
+
+  if (*text++ != '[' || !parse_json_string(&text, username, username_size)) {
+    return 0;
+  }
+  text = skip_json_whitespace(text);
+  return *text++ == ']' && *skip_json_whitespace(text) == '\0';
+}
+
+static int parse_initial_admin_request(const char *request, char *username,
+                                       size_t username_size, char *password,
+                                       size_t password_size) {
+  return parse_credentials(request, username, username_size, password,
+                           password_size);
 }
 
 static int role_has_permission(user_role_t role, permission_t permission) {
@@ -159,37 +249,217 @@ static int require_permission(app_state_t *state, const char *id,
 static void authenticate(const char *id, const char *request,
                          void *argument) {
   app_state_t *state = (app_state_t *)argument;
-  char login[32];
-  char password[32];
-  const char *role_json = NULL;
+  char login[65];
+  char password[129];
+  char role_name[32];
+  char role_json[36];
+  char error[512] = {0};
+  int result;
 
   state->role = ROLE_UNAUTHENTICATED;
+  state->username[0] = '\0';
   if (!parse_credentials(request, login, sizeof(login), password,
                          sizeof(password))) {
     report_binding_error(state->window, id, "Identifiants incorrects.");
     return;
   }
-  if (strcmp(login, "admin") == 0 && strcmp(password, "admin") == 0) {
-    state->role = ROLE_ADMIN;
-    role_json = "\"admin\"";
-  } else if (strcmp(login, "utilisateur") == 0 &&
-             strcmp(password, "user") == 0) {
-    state->role = ROLE_USER;
-    role_json = "\"utilisateur\"";
-  } else if (strcmp(login, "user_restreint") == 0 &&
-             strcmp(password, "restreint") == 0) {
-    state->role = ROLE_RESTRICTED_USER;
-    role_json = "\"user_restreint\"";
-  } else if (strcmp(login, "surveillance") == 0 &&
-             strcmp(password, "surveillance") == 0) {
-    state->role = ROLE_SURVEILLANCE;
-    role_json = "\"surveillance\"";
-  } else {
+  result = database_authenticate(state->database, login, password, role_name,
+                                 sizeof(role_name), error, sizeof(error));
+  if (result < 0) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (result == 0) {
     report_binding_error(state->window, id, "Identifiants incorrects.");
     return;
   }
+  if (strcmp(role_name, "administrator") == 0) {
+    state->role = ROLE_ADMIN;
+  } else if (strcmp(role_name, "user") == 0) {
+    state->role = ROLE_USER;
+  } else if (strcmp(role_name, "restrictedUser") == 0) {
+    state->role = ROLE_RESTRICTED_USER;
+  } else if (strcmp(role_name, "surveillance") == 0) {
+    state->role = ROLE_SURVEILLANCE;
+  } else {
+    report_binding_error(state->window, id, "Rôle utilisateur inconnu.");
+    return;
+  }
+  snprintf(state->username, sizeof(state->username), "%s", login);
+  snprintf(role_json, sizeof(role_json), "\"%s\"", role_name);
   if (webview_return(state->window, id, 0, role_json) != WEBVIEW_ERROR_OK) {
     fprintf(stderr, "Impossible de confirmer l'authentification.\n");
+  }
+}
+
+static void has_users(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char error[512] = {0};
+  int has_accounts;
+  (void)request;
+
+  if (!database_has_users(state->database, &has_accounts, error,
+                          sizeof(error))) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (webview_return(state->window, id, 0,
+                     has_accounts ? "true" : "false") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de transmettre l'état des comptes.\n");
+  }
+}
+
+static void initialize_admin(const char *id, const char *request,
+                             void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char username[65];
+  char password[129];
+  char error[512] = {0};
+
+  if (state->role != ROLE_UNAUTHENTICATED ||
+      !parse_initial_admin_request(request, username, sizeof(username),
+                                   password, sizeof(password))) {
+    report_binding_error(state->window, id,
+                         "Les informations du compte administrateur sont invalides.");
+    return;
+  }
+  if (!database_create_initial_admin(state->database, username, password,
+                                     error, sizeof(error))) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  state->role = ROLE_ADMIN;
+  snprintf(state->username, sizeof(state->username), "%s", username);
+  if (webview_return(state->window, id, 0, "\"administrator\"") !=
+      WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer la création de l'administrateur.\n");
+  }
+}
+
+static void logout_user(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  (void)request;
+
+  state->role = ROLE_UNAUTHENTICATED;
+  state->username[0] = '\0';
+  if (webview_return(state->window, id, 0, "true") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer la déconnexion.\n");
+  }
+}
+
+static int require_administrator(app_state_t *state, const char *id) {
+  if (state->role != ROLE_ADMIN) {
+    report_binding_error(state->window, id,
+                         "Seul un administrateur peut gérer les utilisateurs.");
+    return 0;
+  }
+  return 1;
+}
+
+static void list_users(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char error[512] = {0};
+  char *users;
+  (void)request;
+
+  if (!require_administrator(state, id)) {
+    return;
+  }
+  users = database_list_users(state->database, error, sizeof(error));
+  if (users == NULL) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (webview_return(state->window, id, 0, users) != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de transmettre la liste des utilisateurs.\n");
+  }
+  free(users);
+}
+
+static void add_user(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char username[65];
+  char password[129];
+  char role[32];
+  char error[512] = {0};
+
+  if (!require_administrator(state, id)) {
+    return;
+  }
+  if (!parse_user_fields(request, username, sizeof(username), password,
+                         sizeof(password), role, sizeof(role), NULL, 0)) {
+    report_binding_error(state->window, id, "Informations utilisateur invalides.");
+    return;
+  }
+  if (!database_add_user(state->database, username, password, role, error,
+                         sizeof(error))) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (webview_return(state->window, id, 0, "true") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer l'ajout de l'utilisateur.\n");
+  }
+}
+
+static void update_user(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char current_username[65];
+  char username[65];
+  char password[129];
+  char role[32];
+  char error[512] = {0};
+
+  if (!require_administrator(state, id)) {
+    return;
+  }
+  if (!parse_user_fields(request, username, sizeof(username), password,
+                         sizeof(password), role, sizeof(role),
+                         current_username, sizeof(current_username))) {
+    report_binding_error(state->window, id, "Informations utilisateur invalides.");
+    return;
+  }
+  if (same_username(current_username, state->username) &&
+      strcmp(role, "administrator") != 0) {
+    report_binding_error(state->window, id,
+                         "Le compte connecté doit conserver le rôle administrator.");
+    return;
+  }
+  if (!database_update_user(state->database, current_username, username,
+                            password, role, error, sizeof(error))) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (same_username(current_username, state->username)) {
+    snprintf(state->username, sizeof(state->username), "%s", username);
+  }
+  if (webview_return(state->window, id, 0, "true") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer la modification de l'utilisateur.\n");
+  }
+}
+
+static void delete_user(const char *id, const char *request, void *argument) {
+  app_state_t *state = (app_state_t *)argument;
+  char username[65];
+  char error[512] = {0};
+
+  if (!require_administrator(state, id)) {
+    return;
+  }
+  if (!parse_username_request(request, username, sizeof(username))) {
+    report_binding_error(state->window, id, "Utilisateur sélectionné invalide.");
+    return;
+  }
+  if (same_username(username, state->username)) {
+    report_binding_error(state->window, id,
+                         "Le compte actuellement connecté ne peut pas être supprimé.");
+    return;
+  }
+  if (!database_delete_user(state->database, username, error, sizeof(error))) {
+    report_binding_error(state->window, id, error);
+    return;
+  }
+  if (webview_return(state->window, id, 0, "true") != WEBVIEW_ERROR_OK) {
+    fprintf(stderr, "Impossible de confirmer la suppression de l'utilisateur.\n");
   }
 }
 
@@ -665,6 +935,14 @@ int main(void) {
 
   if (webview_bind(w, "authenticate", authenticate, &state) !=
           WEBVIEW_ERROR_OK ||
+  webview_bind(w, "hasUsers", has_users, &state) != WEBVIEW_ERROR_OK ||
+  webview_bind(w, "initializeAdmin", initialize_admin, &state) !=
+      WEBVIEW_ERROR_OK ||
+  webview_bind(w, "logout", logout_user, &state) != WEBVIEW_ERROR_OK ||
+  webview_bind(w, "listUsers", list_users, &state) != WEBVIEW_ERROR_OK ||
+  webview_bind(w, "addUser", add_user, &state) != WEBVIEW_ERROR_OK ||
+  webview_bind(w, "updateUser", update_user, &state) != WEBVIEW_ERROR_OK ||
+  webview_bind(w, "deleteUser", delete_user, &state) != WEBVIEW_ERROR_OK ||
       webview_bind(w, "listDevices", list_devices, &state) != WEBVIEW_ERROR_OK ||
       webview_bind(w, "setDeviceState", set_device_state, &state) !=
           WEBVIEW_ERROR_OK ||

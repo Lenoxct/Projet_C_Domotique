@@ -25,7 +25,7 @@ target_include_directories(domotique PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/BDD"
 )
 target_compile_definitions(domotique PRIVATE SQLITE_THREADSAFE=1)
-target_link_libraries(domotique PRIVATE webview::core_static ws2_32)
+target_link_libraries(domotique PRIVATE webview::core_static ws2_32 bcrypt)
 
 add_custom_command(TARGET domotique POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

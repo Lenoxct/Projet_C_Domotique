@@ -464,3 +464,101 @@ header p {
         grid-row: auto;
     }
 }
+
+.configuration-section {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--card-border);
+}
+
+.configuration-section h3 {
+    margin-bottom: 0.75rem;
+    color: var(--text-title);
+}
+
+.server-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.server-details > div {
+    padding: 0.85rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.65rem;
+}
+
+.server-details dt {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.server-details dd {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.user-table-wrap {
+    overflow-x: auto;
+}
+
+.user-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.user-table th,
+.user-table td {
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--card-border);
+}
+
+.user-table th {
+    background: var(--bg-image-placeholder);
+}
+
+.user-table tbody tr {
+    cursor: pointer;
+}
+
+.user-table tbody tr:hover,
+.user-table tbody tr.selected {
+    background: #eff6ff;
+}
+
+.user-form {
+    display: grid;
+    gap: 0.55rem;
+    max-width: 42rem;
+    margin-top: 1.25rem;
+}
+
+.user-form label {
+    color: var(--text-title);
+    font-weight: 600;
+}
+
+.user-form input,
+.user-form select {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--border-placeholder);
+    border-radius: 0.5rem;
+    background: white;
+    color: var(--text-main);
+    font: inherit;
+}
+
+.user-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+    .server-details {
+        grid-template-columns: 1fr;
+    }
+}
